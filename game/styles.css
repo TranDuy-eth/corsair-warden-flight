@@ -1,0 +1,775 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #07111a;
+  color: #e2e8f0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+#flight-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-panel {
+  background: linear-gradient(145deg, rgba(9, 18, 28, 0.78), rgba(14, 27, 42, 0.66));
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+  border-radius: 10px;
+}
+
+/* Top-Left Mission Pill */
+.mission-pill {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 288px;
+  padding: 10px 12px;
+}
+
+.mission-pill-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mini-crest {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  flex-shrink: 0;
+}
+
+.mission-tag {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.mission-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.2;
+}
+
+.mission-objective {
+  margin-top: 7px;
+  font-family: 'Consolas', monospace;
+  font-size: 12px;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.mission-meta-row {
+  margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.cam-badge {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Top-Center Compass Tape */
+.compass-box {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 330px;
+  padding: 6px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tape-label {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #4ade80;
+  margin-bottom: 2px;
+}
+
+.compass-viewport {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  overflow: hidden;
+  border-top: 1px solid rgba(74, 222, 128, 0.35);
+  border-bottom: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+.compass-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  white-space: nowrap;
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: #86efac;
+  will-change: transform;
+}
+
+.compass-tick {
+  position: absolute;
+  top: 0;
+  width: 36px;
+  margin-left: -18px;
+  text-align: center;
+  line-height: 18px;
+}
+
+.compass-tick::after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 6px;
+  background: rgba(74, 222, 128, 0.7);
+  margin: 0 auto;
+}
+
+.compass-caret {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 6px solid #4ade80;
+}
+
+.hdg-readout {
+  margin-top: 4px;
+  font-family: 'Consolas', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4ade80;
+  letter-spacing: 1px;
+}
+
+/* Top-Right Coastal Radar */
+.radar-box {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 196px;
+  padding: 8px 10px;
+}
+
+.radar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Consolas', monospace;
+  font-size: 9.5px;
+  color: #4ade80;
+  margin-bottom: 6px;
+  gap: 4px;
+}
+
+#wind-readout {
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+#radar-canvas {
+  display: block;
+  width: 174px;
+  height: 174px;
+  margin: 0 auto;
+  border-radius: 8px;
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  background: rgba(4, 12, 20, 0.85);
+}
+
+.radar-footer {
+  margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+/* Left & Right Vertical Tapes */
+.vertical-tape-box {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-54%);
+  width: 84px;
+  height: 256px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.spd-box {
+  left: 18px;
+}
+
+.alt-box {
+  right: 18px;
+}
+
+.tape-title {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4ade80;
+  letter-spacing: 1px;
+}
+
+.tape-title .unit {
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.vertical-tape-viewport {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  margin: 6px 0;
+  overflow: hidden;
+  border-top: 1px solid rgba(74, 222, 128, 0.25);
+  border-bottom: 1px solid rgba(74, 222, 128, 0.25);
+}
+
+.vertical-ticks {
+  position: absolute;
+  inset: 0;
+  font-family: 'Consolas', monospace;
+  font-size: 10.5px;
+  color: #86efac;
+}
+
+.vt-item {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 16px;
+  margin-top: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.vt-item::before {
+  content: '';
+  width: 8px;
+  height: 1px;
+  background: rgba(74, 222, 128, 0.65);
+}
+
+.center-readout-pill {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  right: 4px;
+  transform: translateY(-50%);
+  background: rgba(5, 16, 26, 0.94);
+  border: 1.5px solid #4ade80;
+  border-radius: 5px;
+  text-align: center;
+  padding: 3px 0;
+  font-family: 'Consolas', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #4ade80;
+}
+
+.tape-sub {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+/* Center Collimated SVG */
+.hud-svg {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(74vw, 800px);
+  height: min(64vh, 520px);
+  pointer-events: none;
+}
+
+/* Touchdown Grade Banner */
+.touchdown-banner {
+  position: absolute;
+  top: 104px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: linear-gradient(135deg, rgba(6, 24, 34, 0.92), rgba(13, 38, 52, 0.88));
+  border: 1.5px solid #facc15;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.touchdown-banner.hidden {
+  display: none;
+}
+
+.td-badge {
+  font-family: 'Consolas', monospace;
+  font-size: 20px;
+  font-weight: 800;
+  color: #07111a;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  padding: 6px 14px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.td-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.8px;
+}
+
+.td-metrics {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: #bae6fd;
+  margin-top: 2px;
+}
+
+/* Bottom Tactical Strip */
+.bottom-strip {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  height: 92px;
+  padding: 8px 14px;
+  display: grid;
+  grid-template-columns: auto auto minmax(260px, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.gauges-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dial-gauge {
+  position: relative;
+  width: 66px;
+  height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.dial-gauge svg {
+  width: 56px;
+  height: 56px;
+  transform: rotate(-90deg);
+}
+
+.dial-bg {
+  fill: rgba(4, 12, 20, 0.72);
+  stroke: rgba(148, 163, 184, 0.22);
+  stroke-width: 5;
+}
+
+.dial-arc {
+  fill: none;
+  stroke: #4ade80;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 157;
+  stroke-dashoffset: 60;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.dial-arc.cyan {
+  stroke: #38bdf8;
+}
+
+.dial-arc.amber {
+  stroke: #facc15;
+}
+
+.dial-value {
+  position: absolute;
+  top: 21px;
+  font-family: 'Consolas', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.dial-label {
+  margin-top: 1px;
+  font-family: 'Consolas', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  color: #94a3b8;
+}
+
+.systems-cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px;
+  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  border-right: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.sys-row {
+  display: flex;
+  gap: 6px;
+}
+
+.sys-badge {
+  font-family: 'Consolas', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.sys-badge.on {
+  background: rgba(74, 222, 128, 0.2);
+  border: 1px solid #4ade80;
+  color: #86efac;
+}
+
+.sys-badge.warn {
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid #facc15;
+  color: #fde047;
+}
+
+.sys-badge.off {
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+}
+
+.score-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.score-caption {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  color: #94a3b8;
+  letter-spacing: 1px;
+}
+
+.score-value {
+  font-family: 'Consolas', monospace;
+  font-size: 18px;
+  font-weight: 800;
+  color: #facc15;
+}
+
+.dispatch-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dispatch-portrait {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1.5px solid rgba(56, 189, 248, 0.6);
+  flex-shrink: 0;
+}
+
+.dispatch-text-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.dispatch-speaker {
+  font-family: 'Consolas', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.8px;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dispatch-line {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #e2e8f0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Briefing / Pause Overlay */
+.briefing-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 11, 18, 0.72);
+  backdrop-filter: blur(10px);
+  padding: 24px;
+}
+
+.briefing-overlay.hidden {
+  display: none;
+}
+
+.briefing-card {
+  width: min(980px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(155deg, rgba(11, 22, 36, 0.96), rgba(8, 16, 28, 0.98));
+  border: 1px solid rgba(74, 222, 128, 0.38);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+  padding: 22px 24px;
+}
+
+.briefing-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.briefing-crest {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  flex-shrink: 0;
+}
+
+.briefing-title-group {
+  flex: 1;
+}
+
+.briefing-kicker {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.briefing-title-group h1 {
+  font-size: 28px;
+  letter-spacing: 1.2px;
+  color: #f8fafc;
+  margin: 2px 0;
+}
+
+.briefing-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.btn-launch {
+  pointer-events: auto;
+  cursor: pointer;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #04130a;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-family: 'Consolas', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  box-shadow: 0 6px 20px rgba(34, 197, 94, 0.35);
+}
+
+.btn-launch:hover {
+  filter: brightness(1.08);
+}
+
+.briefing-body {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+}
+
+.briefing-map-img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.controls-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.controls-grid kbd {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: #4ade80;
+}
+
+.section-label {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: #38bdf8;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.briefing-mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mission-card-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mission-card-btn:hover,
+.mission-card-btn.active {
+  border-color: #4ade80;
+  background: rgba(20, 45, 38, 0.65);
+}
+
+.mission-card-btn .mc-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.mission-card-btn .mc-desc {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.briefing-crew-note {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.crew-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.crew-name {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.crew-msg {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+@media (max-width: 1100px) {
+  .bottom-strip {
+    grid-template-columns: auto minmax(200px, 1fr);
+    height: auto;
+  }
+  .systems-cluster {
+    display: none;
+  }
+}

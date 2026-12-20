@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Corsair Warden: Nordic Fjord Air Patrol</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="flight-canvas" aria-label="Corsair Warden 3D Flight Viewport"></canvas>
+
+  <!-- Collimated HUD & Tactical Telemetry Layer -->
+  <div id="hud-layer" class="hud-layer">
+    <!-- Top-Left Mission & Sortie Pill -->
+    <div id="mission-pill" class="hud-panel mission-pill">
+      <div class="mission-pill-header">
+        <img src="assets/crest.jpg" alt="Corsair Warden Crest" class="mini-crest" />
+        <div>
+          <div id="mission-tag" class="mission-tag">SORTIE 01 // PATROL</div>
+          <div id="mission-title" class="mission-title">Fjord Beacon Slalom</div>
+        </div>
+      </div>
+      <div id="mission-objective" class="mission-objective">Gate 1 / 6 — 1420 m</div>
+      <div class="mission-meta-row">
+        <span id="mission-timer">T+ 00:00</span>
+        <span id="mission-camera-badge" class="cam-badge">CHASE CAM</span>
+      </div>
+    </div>
+
+    <!-- Top-Center Compass Tape (HDG) -->
+    <div id="compass-box" class="hud-panel compass-box">
+      <div class="tape-label">HDG</div>
+      <div class="compass-viewport">
+        <div id="compass-track" class="compass-track"></div>
+        <div class="compass-caret"></div>
+      </div>
+      <div id="hdg-readout" class="hdg-readout">090°</div>
+    </div>
+
+    <!-- Top-Right Coastal Radar Minimap (WINDS + Runways + Plane) -->
+    <div id="radar-box" class="hud-panel radar-box">
+      <div class="radar-header">
+        <span>COASTAL RADAR</span>
+        <span id="wind-readout">WINDS 265° / 12 KT</span>
+      </div>
+      <canvas id="radar-canvas" width="168" height="168"></canvas>
+      <div class="radar-footer">
+        <span id="ils-status-label">ILS STBY</span>
+        <span id="rwy-dist-label">RWY 09: -- km</span>
+      </div>
+    </div>
+
+    <!-- Left Airspeed Tape (SPD) -->
+    <div id="spd-box" class="hud-panel vertical-tape-box spd-box">
+      <div class="tape-title">SPD <span class="unit">KTS</span></div>
+      <div class="vertical-tape-viewport">
+        <div id="spd-ticks" class="vertical-ticks"></div>
+        <div class="center-readout-pill spd-pill">
+          <span id="spd-readout">165</span>
+        </div>
+      </div>
+      <div id="mach-aoa-readout" class="tape-sub">AOA +2.1°</div>
+    </div>
+
+    <!-- Center Collimated Green SVG Pitch Ladder + FPV + ILS -->
+    <svg id="hud-svg" class="hud-svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="hud-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="1.4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <clipPath id="pitch-clip">
+          <rect x="210" y="75" width="380" height="340" />
+        </clipPath>
+      </defs>
+
+      <!-- Pitch Ladder Group (clipped & transformed) -->
+      <g clip-path="url(#pitch-clip)" filter="url(#hud-glow)">
+        <g id="pitch-ladder" transform="translate(400, 260)"></g>
+      </g>
+
+      <!-- Fixed Aircraft Boresight / Waterline -->
+      <g id="boresight" stroke="#4ade80" stroke-width="2" fill="none" filter="url(#hud-glow)">
+        <path d="M 380 260 L 392 260 L 396 266 L 400 260 L 404 266 L 408 260 L 420 260" />
+      </g>
+
+      <!-- Flight Path Vector (FPV) -->
+      <g id="fpv-marker" transform="translate(400, 260)" stroke="#4ade80" stroke-width="2" fill="none" filter="url(#hud-glow)">
+        <circle cx="0" cy="0" r="8" />
+        <line x1="-18" y1="0" x2="-8" y2="0" />
+        <line x1="8" y1="0" x2="18" y2="0" />
+        <line x1="0" y1="-15" x2="0" y2="-8" />
+      </g>
+
+      <!-- ILS Localizer & Glideslope Crossbars -->
+      <g id="ils-crossbars" visibility="hidden" filter="url(#hud-glow)">
+        <!-- Outer ILS reference box -->
+        <rect x="315" y="175" width="170" height="170" fill="none" stroke="rgba(74, 222, 128, 0.25)" stroke-width="1" stroke-dasharray="4 4" />
+        <!-- Localizer vertical bar -->
+        <line id="ils-loc-bar" x1="400" y1="185" x2="400" y2="335" stroke="#38bdf8" stroke-width="2.2" />
+        <!-- Glideslope horizontal bar -->
+        <line id="ils-gs-bar" x1="325" y1="260" x2="475" y2="260" stroke="#facc15" stroke-width="2.2" />
+        <!-- Center target diamond -->
+        <polygon points="400,253 407,260 400,267 393,260" fill="none" stroke="#4ade80" stroke-width="1.6" />
+      </g>
+
+      <!-- Stall / Terrain Warning -->
+      <text id="hud-warning" x="400" y="110" text-anchor="middle" fill="#f87171" font-family="Consolas, monospace" font-size="16" font-weight="700" letter-spacing="2" visibility="hidden">STALL WARNING</text>
+    </svg>
+
+    <!-- Right Altitude & VSI Tape (ALT) -->
+    <div id="alt-box" class="hud-panel vertical-tape-box alt-box">
+      <div class="tape-title">ALT <span class="unit">M</span></div>
+      <div class="vertical-tape-viewport">
+        <div id="alt-ticks" class="vertical-ticks"></div>
+        <div class="center-readout-pill alt-pill">
+          <span id="alt-readout">320</span>
+        </div>
+      </div>
+      <div id="vsi-readout" class="tape-sub">VSI +0.0 m/s</div>
+    </div>
+
+    <!-- Touchdown Grade Banner -->
+    <div id="touchdown-banner" class="touchdown-banner hidden">
+      <div class="td-badge" id="td-grade">GRADE S</div>
+      <div class="td-details">
+        <div class="td-title" id="td-title">PRECISION HARBOR TOUCHDOWN</div>
+        <div class="td-metrics" id="td-metrics">RWY 27 • VSI -1.1 m/s • ALIGN 0.4° • FLARE OPTIMAL</div>
+      </div>
+    </div>
+
+    <!-- Sleek Bottom Tactical Strip (5 Circular Gauges + Status + Portrait Dispatch) -->
+    <div id="bottom-strip" class="hud-panel bottom-strip">
+      <div class="gauges-cluster">
+        <div class="dial-gauge">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="25" class="dial-bg" />
+            <circle cx="32" cy="32" r="25" class="dial-arc" id="gauge-thr-arc" />
+          </svg>
+          <div class="dial-value" id="gauge-thr-val">78%</div>
+          <div class="dial-label">THR</div>
+        </div>
+        <div class="dial-gauge">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="25" class="dial-bg" />
+            <circle cx="32" cy="32" r="25" class="dial-arc cyan" id="gauge-ias-arc" />
+          </svg>
+          <div class="dial-value" id="gauge-ias-val">165</div>
+          <div class="dial-label">IAS</div>
+        </div>
+        <div class="dial-gauge">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="25" class="dial-bg" />
+            <circle cx="32" cy="32" r="25" class="dial-arc amber" id="gauge-alt-arc" />
+          </svg>
+          <div class="dial-value" id="gauge-alt-val">320</div>
+          <div class="dial-label">ALT</div>
+        </div>
+        <div class="dial-gauge">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="25" class="dial-bg" />
+            <circle cx="32" cy="32" r="25" class="dial-arc" id="gauge-vsi-arc" />
+          </svg>
+          <div class="dial-value" id="gauge-vsi-val">+0.0</div>
+          <div class="dial-label">VSI</div>
+        </div>
+        <div class="dial-gauge">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="25" class="dial-bg" />
+            <circle cx="32" cy="32" r="25" class="dial-arc cyan" id="gauge-g-arc" />
+          </svg>
+          <div class="dial-value" id="gauge-g-val">1.0G</div>
+          <div class="dial-label">LOAD</div>
+        </div>
+      </div>
+
+      <div class="systems-cluster">
+        <div class="sys-row">
+          <span id="badge-gear" class="sys-badge off">GEAR UP</span>
+          <span id="badge-flaps" class="sys-badge off">FLAPS 0°</span>
+          <span id="badge-wep" class="sys-badge off">WEP STBY</span>
+        </div>
+        <div class="score-row">
+          <span class="score-caption">SORTIE SCORE</span>
+          <span id="score-readout" class="score-value">0000</span>
+        </div>
+      </div>
+
+      <div class="dispatch-cluster">
+        <img id="dispatch-portrait" src="assets/commander.jpg" alt="Flight Commander" class="dispatch-portrait" />
+        <div class="dispatch-text-wrap">
+          <div id="dispatch-speaker" class="dispatch-speaker">CDR. ASTRID SOLBERG // FJORD OPS</div>
+          <div id="dispatch-line" class="dispatch-line">Skua-01 cleared for coastal beacon slalom. Keep wings level through the granite narrows.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Briefing / Pause Overlay -->
+  <div id="briefing-overlay" class="briefing-overlay">
+    <div class="briefing-card">
+      <div class="briefing-header">
+        <img src="assets/crest.jpg" alt="Corsair Warden Squadron Crest" class="briefing-crest" />
+        <div class="briefing-title-group">
+          <div class="briefing-kicker">NORDIC FJORD AIR PATROL // TACTICAL FLIGHT BRIEFING</div>
+          <h1>CORSAIR WARDEN</h1>
+          <p class="briefing-subtitle">Twin-Boom Maritime Patrol &amp; Rescue Operations — Skagerrak Fjord Sector</p>
+        </div>
+        <button id="btn-launch" class="btn-launch" type="button">LAUNCH SORTIE [P]</button>
+      </div>
+
+      <div class="briefing-body">
+        <div class="briefing-map-col">
+          <img src="assets/briefing-map.jpg" alt="Nordic Fjord Tactical Sector Map" class="briefing-map-img" />
+          <div class="controls-grid">
+            <div><kbd>W/S</kbd> <kbd>↑/↓</kbd> Pitch</div>
+            <div><kbd>A/D</kbd> <kbd>←/→</kbd> Roll</div>
+            <div><kbd>Q/E</kbd> Rudder</div>
+            <div><kbd>Shift/Ctrl</kbd> Throttle</div>
+            <div><kbd>Tab</kbd> WEP Boost</div>
+            <div><kbd>G</kbd> Gear</div>
+            <div><kbd>F</kbd> Flaps</div>
+            <div><kbd>Space</kbd> Rescue Drop</div>
+            <div><kbd>C</kbd> Chase / 3D Cockpit</div>
+            <div><kbd>1/2/3</kbd> Switch Sortie</div>
+            <div><kbd>P</kbd> Pause / Brief</div>
+            <div><kbd>R</kbd> Reset</div>
+          </div>
+        </div>
+
+        <div class="briefing-missions-col">
+          <div class="section-label">SELECT ACTIVE SORTIE</div>
+          <div id="briefing-mission-list" class="briefing-mission-list"></div>
+          <div class="briefing-crew-note">
+            <img src="assets/rescuer.jpg" alt="Rescue Specialist" class="crew-thumb" />
+            <div>
+              <div class="crew-name">LT. MIKKEL LINDQVIST // RESCUE LEAD</div>
+              <div class="crew-msg">Twin cargo pods armed on ventral pylons. Watch crosswind shear on ridge approaches.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
