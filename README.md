@@ -1,8 +1,8 @@
 # Corsair Warden: Nordic Fjord Air Patrol
 
-[![Make.fun Bounty](https://img.shields.io/badge/Make.fun-best--flight--game--20261220--1200-0ea5e9?style=for-the-badge)](https://make.fun/bounty/best-flight-game-20261220-1200)
-[![GitHub Repository](https://img.shields.io/badge/GitHub-TranDuy--eth%2Fcorsair--warden--flight-181717?style=for-the-badge&logo=github)](https://github.com/TranDuy-eth/corsair-warden-flight)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](./LICENSE)
+[![Make.fun Bounty](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
+[![Rank](https://make.fun/badge/best-flight-game-20261220-1200/TranDuy-eth/corsair-warden-flight/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
+[![Reward](https://make.fun/badge/best-flight-game-20261220-1200/TranDuy-eth/corsair-warden-flight/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 
 **Corsair Warden: Nordic Fjord Air Patrol** is an offline-ready Three.js WebGL2 flight simulator set across a dramatic Nordic fjord archipelago. Pilot a twin-boom maritime patrol aircraft through three tactical sorties with 6-DOF aerodynamics, collimated HUD & ILS guidance, volumetric clouds, Rayleigh/Mie atmospheric scattering, spectral ocean waves, and precision rescue drops.
 

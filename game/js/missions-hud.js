@@ -43,8 +43,8 @@ export const MISSION_SORTIES = [
     briefingLine: 'Dusk squall over Harbor Island. Capture localizer & 3° glideslope for RWY 09 landing.',
     spawn: { x: 450, y: 120, z: -1600, yaw: Math.PI / 2, pitch: -0.04, roll: 0, speedMs: 68, throttle: 0.56, gear: 1, flaps: 0.67 },
     gates: [
-      { x: 900, y: 74, z: -1600, radius: 52, label: 'OUTER MARKER 09' },
-      { x: 1260, y: 36, z: -1600, radius: 48, label: 'MIDDLE MARKER 09' },
+      { x: 960, y: 82, z: -1600, radius: 52, label: 'OUTER MARKER 09' },
+      { x: 1340, y: 26, z: -1600, radius: 48, label: 'MIDDLE MARKER 09' },
     ],
     dropZones: [],
     ilsRunwayId: 'RWY09',

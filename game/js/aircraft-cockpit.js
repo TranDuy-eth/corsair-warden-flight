@@ -725,19 +725,19 @@ export function buildFramed3DCockpit(camera) {
 
   for (const side of [-1, 1]) {
     const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.56, 10), pillarMat);
-    pillar.position.set(side * 0.58, 0.05, -0.52);
+    pillar.position.set(side * 0.48, 0.06, -0.52);
     pillar.rotation.z = side * 0.24;
     pillar.rotation.x = 0.22;
     cockpitGroup.add(pillar);
 
     const sill = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.85), pillarMat);
-    sill.position.set(side * 0.54, -0.18, -0.24);
+    sill.position.set(side * 0.48, -0.18, -0.24);
     cockpitGroup.add(sill);
   }
 
-  // 2. Glareshield & Compact Matte Magnetic Wet-Compass Pod at Top Arch
-  const glareshield = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.032, 0.24), dashMat);
-  glareshield.position.set(0, 0.06, -0.58);
+  // 2. Glareshield (top edge at y=-0.055) & Compact Matte Magnetic Wet-Compass Pod at Top Arch
+  const glareshield = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.024, 0.20), dashMat);
+  glareshield.position.set(0, -0.067, -0.58);
   cockpitGroup.add(glareshield);
 
   const compassPod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.034, 14), dashMat);
@@ -751,13 +751,13 @@ export function buildFramed3DCockpit(camera) {
   compassSphere.position.set(0, 0.385, -0.48);
   cockpitGroup.add(compassSphere);
 
-  // 3. Main Instrument Panel (raised +0.085m so all 6 gauges sit 100% above bottom DOM HUD)
+  // 3. Main Instrument Panel (compact, opens upper 62% windshield while clearing bottom 84px HUD)
   const panelGroup = new THREE.Group();
-  panelGroup.position.set(0, -0.085, -0.62);
+  panelGroup.position.set(0, -0.145, -0.62);
   panelGroup.rotation.x = -0.12;
   cockpitGroup.add(panelGroup);
 
-  const panelPlate = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.28, 0.04), dashMat);
+  const panelPlate = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.22, 0.04), dashMat);
   panelGroup.add(panelPlate);
 
   // 4. Side Throttle Quadrant (left)
@@ -800,19 +800,19 @@ export function buildFramed3DCockpit(camera) {
     cockpitPropDiscs.push(disc);
   }
 
-  // 6. Six Large Backlit 3D Recessed Gauges (tightened row spacing & 0.88 scale)
+  // 6. Six Large Backlit 3D Recessed Gauges (compact 0.72 scale, 0.125 rowGap)
   const gaugeSpecs = [
-    { key: 'ias', x: -0.25, y: 0.064, title: 'IAS KT' },
-    { key: 'adi', x: 0.0, y: 0.064, title: 'ADI' },
-    { key: 'alt', x: 0.25, y: 0.064, title: 'ALT M' },
-    { key: 'trq', x: -0.25, y: -0.066, title: 'TRQ %' },
-    { key: 'hsi', x: 0.0, y: -0.066, title: 'HSI/ILS' },
-    { key: 'fuel', x: 0.25, y: -0.066, title: 'FUEL/G' },
+    { key: 'ias', x: -0.21, y: 0.062, title: 'IAS KT' },
+    { key: 'adi', x: 0.0, y: 0.062, title: 'ADI' },
+    { key: 'alt', x: 0.21, y: 0.062, title: 'ALT M' },
+    { key: 'trq', x: -0.21, y: -0.063, title: 'TRQ %' },
+    { key: 'hsi', x: 0.0, y: -0.063, title: 'HSI/ILS' },
+    { key: 'fuel', x: 0.21, y: -0.063, title: 'FUEL/G' },
   ];
 
   const gauges = {};
-  const bezelGeo = new THREE.TorusGeometry(0.06, 0.007, 8, 24);
-  const faceGeo = new THREE.CircleGeometry(0.058, 24);
+  const bezelGeo = new THREE.TorusGeometry(0.049, 0.0055, 8, 24);
+  const faceGeo = new THREE.CircleGeometry(0.047, 24);
 
   for (const spec of gaugeSpecs) {
     const { canvas, ctx, texture } = createGaugeCanvas(256);

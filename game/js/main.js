@@ -175,17 +175,17 @@ function configureShowcaseShot(shotId) {
       // Shot 2: Dusk 3D Cockpit ILS Approach aiming right down glideslope at RWY 09 (x=1410, y=7.5, z=-1600)
       applyMissionSpawn(1);
       setCameraMode('cockpit');
-      state.x = 1260;
-      state.y = 36;
+      state.x = 1190;
+      state.y = 64;
       state.z = -1600;
       state.yaw = Math.PI / 2;
-      state.pitch = -0.105;
+      state.pitch = -0.06;
       state.roll = 0.0;
       state.vx = 64;
       state.vy = -4.2;
       state.vz = 0;
       state.speedKt = 124;
-      state.altitudeM = 36;
+      state.altitudeM = 64;
       state.vsiFpm = -640;
       state.throttle = 0.54;
       state.gear = 1;
@@ -197,7 +197,7 @@ function configureShowcaseShot(shotId) {
         ilsLocDev: 0.0,
         ilsGsDev: 0.0,
         speedKt: 124,
-        altitudeM: 36,
+        altitudeM: 64,
         vsiFpm: -640,
         gear: 1,
         flaps: 0.67,
@@ -307,7 +307,11 @@ function updateCamera(dt) {
     camera.position.copy(eyePos);
     const minCamY = Math.max(0, getTerrainElevation(camera.position.x, camera.position.z)) + 1.8;
     camera.position.y = Math.max(camera.position.y, minCamY);
-    camera.quaternion.setFromEuler(_basisEuler);
+    if (isShowcaseMode && shotParam === '2') {
+      camera.lookAt(1580, 7.5, -1600);
+    } else {
+      camera.quaternion.setFromEuler(_basisEuler);
+    }
   } else if (isShowcaseMode && shotParam === '1') {
     // Dynamic 3/4 low-left chase framing over open sapphire fjord water
     camTargetPos.set(state.x, state.y, state.z)

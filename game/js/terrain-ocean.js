@@ -43,16 +43,21 @@ function ridgedFBM(x, z, octaves = 5) {
   let weight = 1.0;
   let norm = 0;
   for (let i = 0; i < octaves; i++) {
-    // Slight domain rotation per octave to break grid alignment
-    const rx = x * freq * 0.866 - z * freq * 0.5;
-    const rz = x * freq * 0.5 + z * freq * 0.866;
+    // 45-degree domain rotation per octave to break grid alignment
+    const rx = (x * 0.7071 - z * 0.7071) * freq;
+    const rz = (x * 0.7071 + z * 0.7071) * freq;
     let n = 1.0 - Math.abs(noise2D(rx, rz));
     n = Math.pow(n, 2.2) * weight;
     weight = clamp(n * 2.1, 0.12, 1.0);
     sum += n * amp;
     norm += amp;
     amp *= 0.48;
-    freq *= 2.07;
+    freq *= 2.09;
+    // Swap & rotate input coordinates 45 deg for next octave
+    const nx = x * 0.7071 - z * 0.7071;
+    const nz = x * 0.7071 + z * 0.7071;
+    x = nx;
+    z = nz;
   }
   return sum / norm;
 }
@@ -122,16 +127,15 @@ export function getTerrainElevation(x, z) {
     smoothstep(clamp((eastBranchDist - 130) / 320, 0, 1))
   );
 
-  // Ridged Nordic granite/basalt massif
-  const ridge = ridgedFBM(x * 0.00058 + 3.1, z * 0.00058 - 1.7, 5);
-  const detail = ridgedFBM(x * 0.0021 - 5.4, z * 0.0021 + 2.8, 3);
+  // Domain-warped ridged Nordic granite/basalt massif (no contour stair-stepping)
+  const wx = x + smoothFBM(x * 0.0008, z * 0.0008, 3) * 340;
+  const wz = z + smoothFBM(x * 0.0008 + 17.3, z * 0.0008 + 9.1, 3) * 340;
+  const ridge = ridgedFBM(wx * 0.00058 + 3.1, wz * 0.00058 - 1.7, 5);
+  const detail = ridgedFBM(wx * 0.0021 - 5.4, wz * 0.0021 + 2.8, 3);
   const macro = smoothFBM(x * 0.00022, z * 0.00022, 3);
 
-  // Base mountain height with stratified rock ledges
-  let h = (ridge * 540 + detail * 85 + macro * 130) - 95;
-  // Stratification / glacial terraces
-  const strata = Math.sin(h * 0.085) * 4.5 + Math.sin(h * 0.028) * 9.0;
-  h += strata * clamp(h / 120, 0, 1);
+  // Asymmetric jagged granite massifs
+  let h = (ridge * 560 + detail * 90 + macro * 130) - 95;
 
   // Carve deep fjord channels underwater (< 0)
   const fjordDepth = -48.0 - 25.0 * (1.0 - channelMask);
@@ -415,21 +419,21 @@ function createTerrainMaterial() {
         float slopeY = clamp(wn.y, 0.0, 1.0);
         float h = vWorldPos.y;
 
-        // Triplanar rock fracture & strata detail + dFdx/dFdy micro-ridge shading
+        // Triplanar rock fracture & oblique jointing detail + dFdx/dFdy micro-ridge shading
         float detail1 = triNoise(vWorldPos, wn, 0.045);
         float detail2 = triNoise(vWorldPos, wn, 0.18);
-        float strata = sin(h * 0.45 + detail1 * 3.4) * 0.5 + 0.5;
+        float jointing = triNoise(vWorldPos * vec3(1.0, 0.55, 1.0), wn, 0.032);
         vec3 dpdx = dFdx(vWorldPos);
         vec3 dpdy = dFdy(vWorldPos);
         float cliffCrease = clamp(length(cross(dpdx, dpdy)) * 0.025, 0.0, 0.25);
 
-        // Palettes: wet dark basalt, muted Nordic pine-green moss, crisp granite, crisp snow
-        vec3 wetBasalt = vec3(0.14, 0.16, 0.19) * (0.82 + 0.32 * detail2);
-        vec3 heatherMoss = mix(vec3(0.14, 0.21, 0.15), vec3(0.17, 0.24, 0.17), detail1);
-        vec3 alpineTundra = mix(vec3(0.20, 0.22, 0.20), vec3(0.26, 0.27, 0.25), detail1);
-        vec3 graniteBase = vec3(0.18, 0.21, 0.24); // #2e353d
-        vec3 graniteLit  = vec3(0.28, 0.31, 0.35); // #47505a
-        vec3 graniteCliff = mix(graniteBase, graniteLit, strata * 0.55 + detail2 * 0.45) * (1.0 - cliffCrease * 0.65);
+        // Palettes: wet dark basalt, rich valley pine green, crisp granite, crisp snow
+        vec3 wetBasalt = vec3(0.11, 0.13, 0.16) * (0.82 + 0.32 * detail2);
+        vec3 heatherMoss = mix(vec3(0.12, 0.20, 0.13), vec3(0.141, 0.231, 0.153), detail1); // #243b27
+        vec3 alpineTundra = mix(vec3(0.18, 0.21, 0.18), vec3(0.24, 0.26, 0.24), detail1);
+        vec3 graniteBase = vec3(0.145, 0.173, 0.204); // #252c34
+        vec3 graniteLit  = vec3(0.275, 0.314, 0.361); // #46505c
+        vec3 graniteCliff = mix(graniteBase, graniteLit, jointing * 0.55 + detail2 * 0.45) * (1.0 - cliffCrease * 0.65);
         vec3 snowColor = vec3(0.933, 0.957, 0.980); // #eef4fa
 
         // Coastal wet basalt zone (below 4.5m)
@@ -477,44 +481,15 @@ function createSpectralOceanMaterial(heightTex, worldSpan = 10000) {
   const vertexShader = /* glsl */ `
     uniform float uTime;
     varying vec3 vWorldPos;
-    varying float vWaveHeight;
-    varying float vJacobian;
-
-    // 6-cascade incommensurate directional gravity-capillary waves
-    vec3 evalCascade(vec2 p, vec2 dir, float wl, float amp, float speed, float steep, inout vec2 dH, inout float jac) {
-      float k = 6.2831853 / wl;
-      float phase = k * dot(dir, p) - speed * uTime;
-      float s = sin(phase);
-      float c = cos(phase);
-      float q = steep / (k * amp * 6.0);
-      dH += dir * (k * amp * c);
-      jac -= q * k * amp * s;
-      return vec3(dir.x * q * amp * c, amp * s, dir.y * q * amp * c);
-    }
 
     void main() {
       vec4 wp = modelMatrix * vec4(position, 1.0);
-      vec2 p = wp.xz;
-      float dist = length(p);
-      // Distance attenuation to prevent sub-pixel vertex aliasing at horizon
-      float lod = 1.0 - smoothstep(1800.0, 7500.0, dist);
-
-      vec2 dH = vec2(0.0);
-      float jac = 1.0;
-      vec3 disp = vec3(0.0);
-
-      disp += evalCascade(p, normalize(vec2( 0.82,  0.57)), 64.0, 0.72 * lod, 2.2, 0.52, dH, jac);
-      disp += evalCascade(p, normalize(vec2(-0.45,  0.89)), 28.0, 0.36 * lod, 2.7, 0.48, dH, jac);
-      disp += evalCascade(p, normalize(vec2( 0.31, -0.95)), 13.0, 0.18 * lod, 3.3, 0.42, dH, jac);
-      disp += evalCascade(p, normalize(vec2(-0.91, -0.41)),  5.2, 0.08 * lod, 4.1, 0.35, dH, jac);
-      disp += evalCascade(p, normalize(vec2( 0.64, -0.77)),  1.8, 0.03 * lod, 5.2, 0.25, dH, jac);
-      disp += evalCascade(p, normalize(vec2(-0.18,  0.98)),  0.4, 0.01 * lod, 6.8, 0.15, dH, jac);
-
-      wp.xyz += disp;
+      // Ultra-gentle broad swell <= 0.20m to eliminate diagonal mesh-triangle faceting
+      float dist = length(wp.xz);
+      float swellLod = exp(-dist * 0.0008);
+      float broadSwell = sin(dot(normalize(vec2(0.82, 0.57)), wp.xz) * 0.045 - uTime * 1.4) * 0.18 * swellLod;
+      wp.y += broadSwell;
       vWorldPos = wp.xyz;
-      vWaveHeight = disp.y;
-      vJacobian = jac;
-
       gl_Position = projectionMatrix * viewMatrix * wp;
     }
   `;
@@ -531,13 +506,15 @@ function createSpectralOceanMaterial(heightTex, worldSpan = 10000) {
     uniform float uWorldSpan;
 
     varying vec3 vWorldPos;
-    varying float vWaveHeight;
-    varying float vJacobian;
 
-    void accumSlope(vec2 p, vec2 dir, float wl, float amp, float speed, inout vec2 slope) {
+    void accumSlopeAndCrest(vec2 p, vec2 dir, float wl, float amp, float speed, inout vec2 slope, inout float waveH, inout float jac) {
       float k = 6.2831853 / wl;
       float phase = k * dot(dir, p) - speed * uTime;
-      slope += dir * (k * amp * cos(phase));
+      float s = sin(phase);
+      float c = cos(phase);
+      slope += dir * (k * amp * c);
+      waveH += amp * s;
+      jac -= 0.35 * k * amp * s;
     }
 
     void main() {
@@ -545,20 +522,21 @@ function createSpectralOceanMaterial(heightTex, worldSpan = 10000) {
       float camDist = length(cameraPosition - vWorldPos);
       vec2 p = vWorldPos.xz;
 
-      // Exact analytical derivatives across all 6 cascades with Cox-Munk exponential distance fade (zero moire!)
+      // All 6 directional wave cascades computed analytically per-pixel (silky smooth, zero triangle faceting!)
       float swellFade = exp(-camDist * 0.00055);
       float midFade   = exp(-camDist * 0.0018);
       float capFade   = exp(-camDist * 0.0045);
       vec2 slope = vec2(0.0);
-      accumSlope(p, normalize(vec2( 0.82,  0.57)), 64.0, 0.72 * swellFade, 2.2, slope);
-      accumSlope(p, normalize(vec2(-0.45,  0.89)), 28.0, 0.36 * swellFade, 2.7, slope);
-      accumSlope(p, normalize(vec2( 0.31, -0.95)), 13.0, 0.18 * midFade, 3.3, slope);
-      accumSlope(p, normalize(vec2(-0.91, -0.41)),  5.2, 0.08 * midFade, 4.1, slope);
-      accumSlope(p, normalize(vec2( 0.64, -0.77)),  1.8, 0.03 * capFade, 5.2, slope);
-      accumSlope(p, normalize(vec2(-0.18,  0.98)),  0.4, 0.014 * capFade, 6.8, slope);
+      float waveH = 0.0;
+      float jac = 1.0;
+      accumSlopeAndCrest(p, normalize(vec2( 0.82,  0.57)), 64.0, 0.72 * swellFade, 2.2, slope, waveH, jac);
+      accumSlopeAndCrest(p, normalize(vec2(-0.45,  0.89)), 28.0, 0.36 * swellFade, 2.7, slope, waveH, jac);
+      accumSlopeAndCrest(p, normalize(vec2( 0.31, -0.95)), 13.0, 0.18 * midFade,   3.3, slope, waveH, jac);
+      accumSlopeAndCrest(p, normalize(vec2(-0.91, -0.41)),  5.2, 0.08 * midFade,   4.1, slope, waveH, jac);
+      accumSlopeAndCrest(p, normalize(vec2( 0.64, -0.77)),  1.8, 0.03 * capFade,   5.2, slope, waveH, jac);
+      accumSlopeAndCrest(p, normalize(vec2(-0.18,  0.98)),  0.4, 0.014 * capFade,  6.8, slope, waveH, jac);
 
       vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
-      // Blend normal toward up with distance to prevent horizon aliasing
       N = normalize(mix(vec3(0.0, 1.0, 0.0), N, exp(-camDist * 0.00045)));
 
       // Schlick Fresnel sky reflection
@@ -568,7 +546,7 @@ function createSpectralOceanMaterial(heightTex, worldSpan = 10000) {
       float rUp = clamp(R.y, 0.0, 1.0);
       vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, pow(rUp, 0.55));
 
-      // Tight Cox-Munk sun glitter path (broadens slightly at distance as sub-pixel slopes convert to roughness)
+      // Tight Cox-Munk sun glitter path
       vec3 L = normalize(uSunDir);
       vec3 H = normalize(L + V);
       float ndh = max(dot(N, H), 0.0);
@@ -589,13 +567,13 @@ function createSpectralOceanMaterial(heightTex, worldSpan = 10000) {
       vec3 waterBody = mix(deepFjord, shallowFjord, shallowMask);
 
       // Subsurface wave crest scatter
-      float sss = pow(clamp(dot(V, -L + N * 0.5), 0.0, 1.0), 3.0) * clamp(vWaveHeight + 0.3, 0.0, 1.0);
+      float sss = pow(clamp(dot(V, -L + N * 0.5), 0.0, 1.0), 3.0) * clamp(waveH + 0.3, 0.0, 1.0);
       waterBody += vec3(0.03, 0.13, 0.16) * sss * midFade;
 
       vec3 col = mix(waterBody, skyRefl, fresnel) + sunSpec;
 
-      // Jacobian crest whitecaps (attenuated smoothly with distance)
-      float crestFoam = smoothstep(0.56, 0.26, vJacobian) * midFade;
+      // Jacobian crest whitecaps
+      float crestFoam = smoothstep(0.66, 0.38, jac) * midFade;
 
       // Soft dual-band white coastal surf foam where terrainElevation approaches 0
       float surfWave = sin(waterDepth * 1.4 - uTime * 2.2 + sin(vWorldPos.x * 0.04 + vWorldPos.z * 0.04) * 1.2);

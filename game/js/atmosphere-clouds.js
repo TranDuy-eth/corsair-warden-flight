@@ -15,9 +15,9 @@ export const WEATHER_PRESETS = {
     zenithColor: new THREE.Color(0.16, 0.36, 0.66),
     horizonColor: new THREE.Color(0.84, 0.72, 0.56),
     fogDensity: 0.000095,
-    cloudCoverage: 0.48,
-    cloudDensity: 0.85,
-    cloudDarkness: 0.18,
+    cloudCoverage: 0.56,
+    cloudDensity: 1.45,
+    cloudDarkness: 0.22,
     rainIntensity: 0.0,
     windSpeed: 12.0
   },
@@ -34,9 +34,9 @@ export const WEATHER_PRESETS = {
     zenithColor: new THREE.Color(0.08, 0.16, 0.38),
     horizonColor: new THREE.Color(0.68, 0.44, 0.34),
     fogDensity: 0.00015,
-    cloudCoverage: 0.58,
-    cloudDensity: 0.95,
-    cloudDarkness: 0.35,
+    cloudCoverage: 0.62,
+    cloudDensity: 1.50,
+    cloudDarkness: 0.36,
     rainIntensity: 0.0,
     windSpeed: 16.0
   },
@@ -72,9 +72,9 @@ export const WEATHER_PRESETS = {
     zenithColor: new THREE.Color(0.10, 0.34, 0.68),
     horizonColor: new THREE.Color(0.62, 0.78, 0.92),
     fogDensity: 0.000075,
-    cloudCoverage: 0.32,
-    cloudDensity: 0.75,
-    cloudDarkness: 0.10,
+    cloudCoverage: 0.48,
+    cloudDensity: 1.35,
+    cloudDarkness: 0.16,
     rainIntensity: 0.0,
     windSpeed: 8.0
   }
@@ -230,7 +230,7 @@ function createVolumetricCloudMaterial() {
         float shaped = base - (1.0 - erode) * 0.24;
 
         float threshold = 1.0 - uCoverage;
-        float d = smoothstep(threshold, threshold + 0.34, shaped) * vertProfile;
+        float d = smoothstep(threshold, threshold + 0.28, shaped) * vertProfile;
         return d * uDensity;
       }
 
@@ -279,14 +279,14 @@ function createVolumetricCloudMaterial() {
           if (dens > 0.004) {
             // 1-step directional light occlusion toward sun
             float sunDens = sampleCloudDensity(p + L * 140.0);
-            float lightEnergy = exp(-sunDens * (1.8 + uDarkness * 2.0));
-            float powder = 1.0 - exp(-dens * 3.0);
+            float lightEnergy = exp(-sunDens * (2.2 + uDarkness * 2.2));
+            float powder = 1.0 - exp(-dens * 3.8);
 
-            vec3 litCol = mix(uHorizonColor * 0.55, uSunColor * (1.05 + hg * 0.65), lightEnergy * powder);
-            vec3 ambientCol = mix(uHorizonColor, uZenithColor, 0.35) * (0.55 - uDarkness * 0.25);
+            vec3 litCol = mix(uHorizonColor * 0.45, uSunColor * (1.25 + hg * 1.15), lightEnergy * powder);
+            vec3 ambientCol = mix(uHorizonColor, uZenithColor, 0.35) * (0.48 - uDarkness * 0.22);
             vec3 sampleCol = litCol + ambientCol;
 
-            float stepAlpha = 1.0 - exp(-dens * dt * 0.0028);
+            float stepAlpha = 1.0 - exp(-dens * dt * 0.0052);
             accumLight += transmittance * sampleCol * stepAlpha;
             transmittance *= (1.0 - stepAlpha);
             if (transmittance < 0.03) break;
