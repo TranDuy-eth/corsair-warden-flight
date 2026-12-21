@@ -1,38 +1,23 @@
-// Storm & high-altitude structural/venturi icing plus De-Ice Boot (H) and Carb Heat (B).
-
-import { clamp } from '../flight/aerodynamics-lift-drag.js';
-
-const MOISTURE = { clear_harbor: 0.12, golden_fjord: 0.28, dusk_ils: 0.58, storm_rescue: 1.0 };
-
+// Storm & high-altitude wing/carburetor icing plus De-Ice Boot (H) and Carb Heat (B).
+import { clamp, round1 } from '../flight/aerodynamics-lift-drag.js';
 export function stepIceAccretionAndDeIce(state, dt = 1 / 60) {
-  const altM = Math.max(0, state.y || 0);
-  const moisture = MOISTURE[state.weatherPreset] ?? 0.35;
-  const oatC = 7.5 - altM * 0.0065 - (state.weatherPreset === 'storm_rescue' ? 6.5 : 0);
+  const s = state, altM = Math.max(0, s.y || 0), m = getMoisture(s.weatherPreset);
+  const oatC = 7.5 - altM * 0.0065 - (m >= 0.9 ? 6.5 : 0);
+  const wBuild = oatC <= 1.5 && oatC >= -18 && !s.onGround ? m * (0.65 + clamp((altM - 160) / 420, 0, 0.95)) * 1.45 : -0.35;
+  const cBuild = oatC <= 11 && m >= 0.25 && !s.onGround ? m * (1.15 - clamp(s.throttle ?? 0.7, 0.15, 1)) * 2.09 : -0.25;
 
-  const inRimeBand = oatC <= 1.5 && oatC >= -18;
-  const wingBuild = inRimeBand && !state.onGround
-    ? moisture * (0.65 + clamp((altM - 160) / 420, 0, 0.95)) * 1.45
-    : -0.35;
-
-  const venturiChill = (1.15 - clamp(state.throttle ?? 0.7, 0.15, 1)) * 1.35;
-  const carbBuild = oatC <= 11 && moisture >= 0.25 && !state.onGround
-    ? moisture * venturiChill * 1.55
-    : -0.25;
-
-  const bootClear = state.deIceBootsOn ? 9.5 : 0;
-  const carbClear = state.carbHeatOn ? 11.0 : 0;
-
-  state.wingIcePct = Number(clamp((state.wingIcePct || 0) + (wingBuild - bootClear) * dt, 0, 100).toFixed(1));
-  state.carbIcePct = Number(clamp((state.carbIcePct || 0) + (carbBuild - carbClear) * dt, 0, 100).toFixed(1));
-  state.oatC = Number(oatC.toFixed(1));
-  state.icingCaution = state.wingIcePct >= 18 || state.carbIcePct >= 20;
-
+  s.wingIcePct = round1(clamp((s.wingIcePct || 0) + (wBuild - (s.deIceBootsOn ? 9.5 : 0)) * dt, 0, 100));
+  s.carbIcePct = round1(clamp((s.carbIcePct || 0) + (cBuild - (s.carbHeatOn ? 11 : 0)) * dt, 0, 100));
+  s.oatC = round1(oatC);
+  s.icingCaution = s.wingIcePct >= 18 || s.carbIcePct >= 20;
   return {
-    oatC: state.oatC,
-    wingIcePct: state.wingIcePct,
-    carbIcePct: state.carbIcePct,
-    deIceBootsOn: Boolean(state.deIceBootsOn),
-    carbHeatOn: Boolean(state.carbHeatOn),
-    icingCaution: state.icingCaution,
+    oatC: s.oatC, wingIcePct: s.wingIcePct, carbIcePct: s.carbIcePct,
+    deIceBootsOn: !!s.deIceBootsOn, carbHeatOn: !!s.carbHeatOn, icingCaution: s.icingCaution,
   };
+}
+
+function getMoisture(p) {
+  if (p === 'clear_harbor') return 0.12;
+  if (p === 'dusk_ils' || p === 'dusk-crosswind-ils') return 0.58;
+  return (p === 'storm_rescue' || p === 'alpine_storm' || p === 'squall-rescue-rain') ? 1.0 : 0.28;
 }

@@ -11,6 +11,7 @@
 <body>
 <canvas id="flight-canvas" aria-label="Corsair Warden 3D Viewport"></canvas>
 <div id="hud-layer" class="hud-layer">
+<div id="campaign-ribbon" class="campaign-ribbon">24 SORTIES · 6 MISSION KINDS · 4 AIRFRAMES · 16 REFITS</div>
 <div id="mission-pill" class="hud-panel mission-pill">
 <div class="mp-head"><img src="assets/crest.jpg" alt="Crest" class="mini-crest"/><div><div id="mission-tag" class="mission-tag">SORTIE 01 // PATROL</div><div id="mission-title" class="mission-title">Fjord Beacon Slalom</div></div></div>
 <div id="mission-objective" class="mission-objective">GATE 01 — 1420 m</div>
@@ -25,14 +26,15 @@
 <div class="radar-row"><span id="ils-status-label" class="ils-pill">ILS STBY</span><span id="rwy-dist-label" class="radar-v">RWY 09: 1.4 km</span></div>
 <div class="radar-row"><span class="radar-k">SCORE</span><span id="score-readout" class="score-v">0750</span></div>
 </div>
+<div id="weight-drop-banner" class="weight-drop-banner hidden"></div>
 <div id="spd-box" class="hud-panel vertical-tape-box spd-box"><div class="tape-title">SPEED <span class="unit">KT</span></div><div class="vertical-tape-viewport"><div id="spd-ticks" class="vertical-ticks"></div><div class="center-readout-pill"><span id="spd-readout">168</span></div></div><div id="mach-aoa-readout" class="tape-sub">AOA +2.1°</div></div>
 <div id="alt-box" class="hud-panel vertical-tape-box alt-box"><div class="tape-title">ALT <span class="unit">FT</span></div><div class="vertical-tape-viewport"><div id="alt-ticks" class="vertical-ticks"></div><div class="center-readout-pill"><span id="alt-readout">0394</span></div></div><div id="vsi-readout" class="tape-sub">+000 FPM</div></div>
 <svg id="hud-svg" class="hud-svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet">
 <defs><clipPath id="pitch-clip"><rect x="230" y="90" width="340" height="290"/></clipPath></defs>
 <g clip-path="url(#pitch-clip)"><g id="pitch-ladder" transform="translate(400,260)"></g></g>
-<g stroke="#4ade80" stroke-width="2" fill="none"><path d="M380 260h12l4 6 4-6 4 6 4-6h12"/></g>
-<g id="fpv-marker" transform="translate(400,260)" stroke="#4ade80" stroke-width="2" fill="none"><circle r="8"/><line x1="-18" x2="-8"/><line x1="8" x2="18"/><line y1="-14" y2="-8"/></g>
-<g id="ils-crossbars" visibility="hidden"><rect x="315" y="175" width="170" height="170" fill="none" stroke="rgba(74,222,128,.25)" stroke-dasharray="4 4"/><line id="ils-loc-bar" x1="400" y1="185" x2="400" y2="335" stroke="#38bdf8" stroke-width="2.4"/><line id="ils-gs-bar" x1="325" y1="260" x2="475" y2="260" stroke="#facc15" stroke-width="2.4"/></g>
+<g stroke="#4ade80" stroke-width="2.2" fill="none"><path d="M380 260h12l4 6 4-6 4 6 4-6h12"/></g>
+<g id="fpv-marker" transform="translate(400,260)" stroke="#4ade80" stroke-width="2.2" fill="none"><circle r="8"/><line x1="-18" x2="-8"/><line x1="8" x2="18"/><line y1="-14" y2="-8"/></g>
+<g id="ils-crossbars" visibility="hidden"><rect x="315" y="175" width="170" height="170" fill="none" stroke="rgba(74,222,128,.35)" stroke-dasharray="4 4"/><line id="ils-loc-bar" x1="400" y1="185" x2="400" y2="335" stroke="#38bdf8" stroke-width="2.6"/><line id="ils-gs-bar" x1="325" y1="260" x2="475" y2="260" stroke="#facc15" stroke-width="2.6"/></g>
 <text id="hud-warning" x="400" y="116" text-anchor="middle" fill="#f87171" font-family="Consolas,monospace" font-size="20" font-weight="800" visibility="hidden">STALL WARNING</text>
 </svg>
 <div id="tactical-call-card" class="hud-panel tactical-call-card"></div>

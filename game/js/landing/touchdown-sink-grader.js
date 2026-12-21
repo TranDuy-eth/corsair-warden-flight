@@ -1,11 +1,7 @@
 // Touchdown rollout grader: GRADE S/A/B/C from sinkFpm, centerlineM, crabDeg, and bank.
-
 import { DEG_TO_RAD, MS_TO_FPM, MS_TO_KT, RAD_TO_DEG, round1 } from '../flight/aerodynamics-lift-drag.js';
-
-const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
-
-export function gradeTouchdownRollout(s, runway = {}) {
-  const rwy = runway?.runway || runway || {}, rwyHdg = rwy.headingDeg ?? 0;
+export function gradeTouchdownRollout(state, runway = {}) {
+  const s = state, rwy = runway?.runway || runway || {}, rwyHdg = rwy.headingDeg ?? 0;
   const sinkFpm = Math.round(Math.abs(typeof s.vy === 'number' ? s.vy * MS_TO_FPM : (s.vsiFpm || -180)));
   const speedKt = Math.round(Math.hypot(s.vx || 0, s.vy || 0, s.vz || 0) * MS_TO_KT);
   const bankDeg = round1(Math.abs((s.roll || 0) * RAD_TO_DEG));
@@ -33,3 +29,5 @@ export function gradeTouchdownRollout(s, runway = {}) {
     centerlineM, crabDeg, bankDeg, speedKt, scoreBonus, score: scoreBonus, bonusFuelPct, runwayId: rwy.id || 'RWY',
   });
 }
+
+function angDiff(a, b) { return Math.abs(((a - b + 540) % 360) - 180); }
